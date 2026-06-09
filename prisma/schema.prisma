@@ -1,0 +1,94 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "sqlite" url = env("DATABASE_URL") }
+
+enum FacilityStatus { FUNCTIONAL PARTIAL CRITICAL NO_DATA }
+enum StockStatus { AVAILABLE LOW_STOCK STOCKED_OUT EXPIRED REORDER_NEEDED }
+
+model Lga {
+  id String @id @default(cuid())
+  name String @unique
+  wards Ward[]
+  facilities Facility[]
+}
+
+model Ward {
+  id String @id @default(cuid())
+  name String
+  lgaId String
+  lga Lga @relation(fields: [lgaId], references: [id])
+  facilities Facility[]
+}
+
+model Facility {
+  id String @id @default(cuid())
+  name String
+  type String
+  community String
+  latitude Float
+  longitude Float
+  catchmentPopulation Int @default(0)
+  officerInCharge String?
+  phone String?
+  status FacilityStatus @default(NO_DATA)
+  readinessScore Int @default(0)
+  lgaId String
+  wardId String
+  lga Lga @relation(fields: [lgaId], references: [id])
+  ward Ward @relation(fields: [wardId], references: [id])
+  assessments InfrastructureAssessment[]
+  serviceReports ServiceReport[]
+  stockRecords StockRecord[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InfrastructureAssessment {
+  id String @id @default(cuid())
+  facilityId String
+  facility Facility @relation(fields: [facilityId], references: [id])
+  assessmentDate DateTime @default(now())
+  buildingCondition Int
+  roofCondition Int
+  waterAvailable Boolean
+  toiletAvailable Boolean
+  electricityAvailable Boolean
+  solarAvailable Boolean
+  coldChainAvailable Boolean
+  roadAccessible Boolean
+  securityCondition Int
+  remarks String?
+}
+
+model ServiceReport {
+  id String @id @default(cuid())
+  facilityId String
+  facility Facility @relation(fields: [facilityId], references: [id])
+  reportingMonth DateTime
+  opdAttendance Int @default(0)
+  ancVisits Int @default(0)
+  deliveries Int @default(0)
+  immunizations Int @default(0)
+  referrals Int @default(0)
+  healthWorkersPresent Int @default(0)
+  daysOpened Int @default(0)
+}
+
+model Commodity {
+  id String @id @default(cuid())
+  name String @unique
+  category String
+  stockRecords StockRecord[]
+}
+
+model StockRecord {
+  id String @id @default(cuid())
+  facilityId String
+  commodityId String
+  quantityAvailable Int @default(0)
+  minimumThreshold Int @default(10)
+  expiryDate DateTime?
+  status StockStatus @default(AVAILABLE)
+  facility Facility @relation(fields: [facilityId], references: [id])
+  commodity Commodity @relation(fields: [commodityId], references: [id])
+  createdAt DateTime @default(now())
+}
